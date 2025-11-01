@@ -1,0 +1,9 @@
+@page
+@model dynamic
+<h1>Регистрация</h1>
+<form method="post" action="/api/auth/register">
+    <input name="username" required maxlength="100" pattern="[^<>]+" placeholder="Потребител" />
+    <input name="password" type="password" required minlength="6" placeholder="Парола" />
+    <button>Регистрирай</button>
+</form>
+<p>Вече имаш акаунт? <a asp-page="/Auth/Login">Вход</a></p>

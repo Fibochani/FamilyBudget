@@ -1,0 +1,33 @@
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+<!doctype html>
+<html lang="bg">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FamilyBudget</title>
+    <link rel="stylesheet" href="/css/site.css" />
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+    <header class="topbar">
+        <img src="/img/logo.svg" alt="Family Budget" class="logo" style="height:100px;" />
+        <nav>
+            <a asp-page="/Dashboard">Табло</a>
+            <a asp-page="/Accounts">Сметки</a>
+            <a asp-page="/Categories">Категории</a>
+            <a asp-page="/Transactions">Транзакции</a>
+            <form method="post" action="/Auth/Logout" class="logout" style="display:inline"><button>Изход</button>
+            </form>
+            <a asp-page="/Auth/Login">Вход</a>
+            <a asp-page="/Auth/Register">Регистрация</a>
+        </nav>
+    </header>
+    <main class="container">
+        @RenderBody()
+    </main>
+</body>
+
+</html>

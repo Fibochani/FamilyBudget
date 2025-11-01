@@ -1,0 +1,56 @@
+## Игнориране на build и временни файлове
+bin/
+obj/
+Debug/
+Release/
+x64/
+x86/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+## Игнориране на логове и кеш
+*.log
+*.tlog
+*.vspscc
+*.vssscc
+*.pidb
+*.tmp
+*.cache
+*.dbmdl
+
+## Игнориране на Visual Studio специфични файлове
+.vs/
+.vscode/
+*.ncb
+*.aps
+*.pch
+*.pdb
+*.ipch
+
+## Игнориране на публикувани файлове
+/wwwroot/lib/
+/publish/
+/dist/
+/node_modules/
+
+## Игнориране на конфигурационни файлове с чувствителни данни
+appsettings.Development.json
+secrets.json
+
+## Игнориране на система специфични неща
+Thumbs.db
+Desktop.ini
+*.DS_Store
+
+## Игнориране на ReSharper / JetBrains файлове
+_ReSharper*/
+*.DotSettings.user
+.idea/
+
+## Игнориране на тест резултати
+TestResult*/
+*.trx
+*.coverage
+*.coveragexml

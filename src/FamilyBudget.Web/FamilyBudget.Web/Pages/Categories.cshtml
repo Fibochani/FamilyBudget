@@ -1,0 +1,182 @@
+@page
+@model dynamic
+
+<h1>Категории</h1>
+
+<style>
+    .row-between {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+
+    .accordion-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: .4rem;
+    }
+
+    .accordion-toggle .chev {
+        display: inline-block;
+        transition: transform .2s ease;
+    }
+
+    .collapsible {
+        overflow: hidden;
+        transition: max-height .25s ease, padding-top .2s ease;
+        max-height: 1200px;
+        padding-top: .75rem;
+    }
+
+    .collapsible.collapsed {
+        max-height: 0;
+        padding-top: 0;
+    }
+
+    .collapsible.collapsed+.shadowfix {
+        display: none;
+    }
+
+    .collapsed-btn .chev {
+        transform: rotate(-90deg);
+    }
+</style>
+
+<div class="card">
+    <form id="addCat">
+        <label>Сметка</label>
+        <select id="acc" name="accountId"></select>
+
+        <label style="margin-top:.75rem">Име</label>
+        <input name="name" required maxlength="60" pattern="[^<>]+" placeholder="Име на категория" />
+
+        <label style="margin-top:.75rem">Тип</label>
+        <select name="isIncome" id="isIncome">
+            <option value="false">Разход</option>
+            <option value="true">Приход</option>
+        </select>
+
+        <div style="margin-top:.75rem">
+            <button class="btn">Добави</button>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="row-between">
+        <h3 style="margin:0">Списък категории</h3>
+        <button id="toggleCats" class="btn btn-secondary accordion-toggle" aria-expanded="true">
+            Скрий списъка <span class="chev">▾</span>
+        </button>
+    </div>
+
+    <div id="catsPanel" class="collapsible">
+        <table class="table" id="tbl"></table>
+    </div>
+</div>
+
+<script>
+    (async function () {
+        const accSel = document.getElementById('acc');
+        const tbl = document.getElementById('tbl');
+        const catsPanel = document.getElementById('catsPanel');
+        const toggleCats = document.getElementById('toggleCats');
+
+        let lastCount = 0;
+
+        function updateToggleLabel() {
+            const collapsed = catsPanel.classList.contains('collapsed');
+            const base = collapsed ? 'Покажи списъка' : 'Скрий списъка';
+            toggleCats.innerHTML = `${base} (${lastCount}) <span class="chev">▾</span>`;
+            toggleCats.classList.toggle('collapsed-btn', collapsed);
+            toggleCats.setAttribute('aria-expanded', String(!collapsed));
+        }
+
+        function setCatsCollapsed(collapsed) {
+            catsPanel.classList.toggle('collapsed', collapsed);
+            localStorage.setItem('cats_collapsed', collapsed ? '1' : '0');
+            updateToggleLabel();
+        }
+
+        setCatsCollapsed(localStorage.getItem('cats_collapsed') === '1');
+
+        toggleCats.addEventListener('click', (e) => {
+            e.preventDefault();
+            setCatsCollapsed(!catsPanel.classList.contains('collapsed'));
+        });
+
+        async function getJSON(url) {
+            const r = await fetch(url);
+            if (!r.ok) throw new Error(await r.text());
+            return r.json();
+        }
+
+        async function loadAccounts() {
+            const list = await getJSON('/api/accounts');
+            accSel.innerHTML = '';
+            list.forEach(a => {
+                const o = document.createElement('option');
+                o.value = a.id; o.textContent = a.name;
+                accSel.appendChild(o);
+            });
+        }
+
+        async function loadCats() {
+            const aid = accSel.value;
+            const list = await getJSON('/api/categories?accountId=' + aid);
+            lastCount = list.length;
+
+            tbl.innerHTML = '<tr><th>Име</th><th>Тип</th><th style="width:160px"></th></tr>';
+            list.forEach(c => {
+                const tr = document.createElement('tr');
+                const cls = c.isIncome ? 'income' : 'expense';
+                const label = c.isIncome ? 'Приход' : 'Разход';
+                tr.innerHTML = `
+        <td></td>
+        <td><span class="badge ${cls}">${label}</span></td>
+        <td style="text-align:right">
+          <button class="del btn" data-id="${c.id}">Изтрий</button>
+        </td>`;
+                tr.children[0].textContent = c.name;
+                tbl.appendChild(tr);
+            });
+
+            updateToggleLabel();
+        }
+
+        await loadAccounts();
+        await loadCats();
+        accSel.addEventListener('change', loadCats);
+
+        document.getElementById('addCat').addEventListener('submit', async e => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const dto = {
+                accountId: Number(fd.get('accountId')),
+                name: String(fd.get('name')).trim(),
+                isIncome: fd.get('isIncome') === 'true'
+            };
+            const r = await fetch('/api/categories', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(dto)
+            });
+            if (r.ok) {
+                e.target.reset();
+                await loadCats();
+                setCatsCollapsed(false);
+            } else {
+                alert('Грешка при добавяне');
+            }
+        });
+
+        tbl.addEventListener('click', async e => {
+            const b = e.target.closest('.del'); if (!b) return;
+            const id = b.getAttribute('data-id');
+            const r = await fetch('/api/categories/' + id, { method: 'DELETE' });
+            if (r.ok) await loadCats();
+            else alert('Не може да се изтрие (използва се?)');
+        });
+    })();
+</script>

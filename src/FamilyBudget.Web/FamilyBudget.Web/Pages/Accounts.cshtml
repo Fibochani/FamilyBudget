@@ -1,0 +1,50 @@
+@page
+@model dynamic
+<h1>Сметки</h1>
+
+<div class="card">
+    <form id="addForm">
+        <input name="name" required maxlength="60" pattern="[^<>]+" placeholder="Име на сметка" />
+        <input name="initialBalance" type="number" min="0" step="0.01" value="0" />
+        <button>Добави</button>
+    </form>
+</div>
+
+<div class="card">
+    <table class="table" id="tbl"></table>
+</div>
+
+<script>
+    (async function () {
+        const tbl = document.getElementById('tbl');
+
+        function render(list) {
+            tbl.innerHTML = '<tr><th>Име</th><th>Начален баланс</th><th></th></tr>';
+            list.forEach(a => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td></td><td>${Number(a.initialBalance).toFixed(2)}</td>
+                      <td><button data-id="${a.id}" class="del btn">Изтрий</button></td>`;
+                tr.children[0].textContent = a.name;
+                tbl.appendChild(tr);
+            });
+        }
+
+        async function load() { const list = await (await fetch('/api/accounts')).json(); render(list); }
+        load();
+
+        document.getElementById('addForm').addEventListener('submit', async e => {
+            e.preventDefault(); const fd = new FormData(e.target);
+            const dto = { name: String(fd.get('name')).trim(), initialBalance: Number(fd.get('initialBalance')) };
+            const r = await fetch('/api/accounts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dto) });
+            if (r.ok) load(); else alert('Грешка');
+        });
+
+        tbl.addEventListener('click', async e => {
+            const b = e.target.closest('.del'); if (!b) return;
+            if (confirm('Изтриване?')) {
+                const r = await fetch('/api/accounts/' + b.getAttribute('data-id'), { method: 'DELETE' });
+                if (r.ok) load(); else alert('Не може да се изтрие (има транзакции?)');
+            }
+        });
+    })();
+</script>

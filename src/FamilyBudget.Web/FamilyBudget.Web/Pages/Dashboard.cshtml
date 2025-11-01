@@ -1,0 +1,45 @@
+@page
+@model dynamic
+
+<h1>Табло</h1>
+
+<div class="card" style="display:flex; gap:1rem; align-items:end; flex-wrap:wrap">
+    <div>
+        <label>От</label>
+        <input id="from" type="date" />
+    </div>
+    <div>
+        <label>До</label>
+        <input id="to" type="date" />
+    </div>
+    <div>
+        <label>Сметка</label>
+        <select id="account"></select>
+    </div>
+    <button id="applyPeriod" class="btn">Покажи</button>
+
+    <div class="balance-pill">
+        Баланс: <span id="balanceValue">—</span> лв.
+    </div>
+</div>
+
+<div id="last-transactions" class="card">
+    <h3>Последни транзакции</h3>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Дата</th>
+                <th>Сметка</th>
+                <th>Категория</th>
+                <th>Сума</th>
+            </tr>
+        </thead>
+        <tbody id="lt-body"></tbody>
+    </table>
+</div>
+
+<div class="card">
+    <canvas id="balanceChart" height="220"></canvas>
+</div>
+
+<script src="/js/app-dashboard.js"></script>

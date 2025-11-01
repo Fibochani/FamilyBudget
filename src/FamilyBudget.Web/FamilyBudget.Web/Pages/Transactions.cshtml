@@ -1,0 +1,211 @@
+@page
+@model dynamic
+
+<h1>Транзакции</h1>
+
+<style>
+    .row-between {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+
+    .accordion-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: .4rem;
+    }
+
+    .accordion-toggle .chev {
+        display: inline-block;
+        transition: transform .2s ease;
+    }
+
+    .collapsible {
+        overflow: hidden;
+        transition: max-height .25s ease, padding-top .2s ease;
+        max-height: 1500px;
+        padding-top: .75rem;
+    }
+
+    .collapsible.collapsed {
+        max-height: 0;
+        padding-top: 0;
+    }
+
+    .collapsed-btn .chev {
+        transform: rotate(-90deg);
+    }
+</style>
+
+<div class="card">
+    <form id="addTr"
+        style="display:grid; grid-template-columns:repeat(4,minmax(180px,1fr)); gap:12px; align-items:end;">
+        <div>
+            <label>Сметка</label>
+            <select id="acc" name="accountId" required></select>
+        </div>
+        <div>
+            <label>Категория</label>
+            <select id="cat" name="categoryId" required></select>
+        </div>
+        <div>
+            <label>Сума</label>
+            <input id="amount" name="amount" type="number" step="0.01" min="0" required placeholder="0.00" />
+        </div>
+        <div>
+            <label>Дата</label>
+            <input id="date" name="date" type="date" required />
+        </div>
+        <div style="grid-column:1 / span 3">
+            <label>Бележка</label>
+            <input id="note" name="note" maxlength="120" pattern="[^<>]*" placeholder="Кратко описание (по желание)" />
+        </div>
+        <div>
+            <button class="btn">Добави</button>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="row-between">
+        <div style="display:flex; align-items:end; gap:12px; flex-wrap:wrap">
+            <div>
+                <label>Месец</label>
+                <input id="month" type="month" />
+            </div>
+            <button id="filterBtn" class="btn btn-secondary">Филтър</button>
+        </div>
+
+        <button id="toggleTr" class="btn btn-secondary accordion-toggle" aria-expanded="true">
+            Скрий списъка <span class="chev">▾</span>
+        </button>
+    </div>
+
+    <div id="trPanel" class="collapsible">
+        <table class="table" id="trTable"></table>
+    </div>
+</div>
+
+<script>
+    (async function () {
+        const accSel = document.getElementById('acc');
+        const catSel = document.getElementById('cat');
+        const amountEl = document.getElementById('amount');
+        const dateEl = document.getElementById('date');
+        const noteEl = document.getElementById('note');
+        const addForm = document.getElementById('addTr');
+
+        const monthEl = document.getElementById('month');
+        const filterBt = document.getElementById('filterBtn');
+
+        const trTable = document.getElementById('trTable');
+        const trPanel = document.getElementById('trPanel');
+        const toggleTr = document.getElementById('toggleTr');
+
+        let lastCount = 0;
+
+        async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error(await r.text()); return r.json(); }
+        function fmt(n) { return Number(n || 0).toFixed(2); }
+
+        function updateToggleLabel() {
+            const collapsed = trPanel.classList.contains('collapsed');
+            const base = collapsed ? 'Покажи списъка' : 'Скрий списъка';
+            toggleTr.innerHTML = `${base} (${lastCount}) <span class="chev">▾</span>`;
+            toggleTr.classList.toggle('collapsed-btn', collapsed);
+            toggleTr.setAttribute('aria-expanded', String(!collapsed));
+        }
+        function setTrCollapsed(collapsed) {
+            trPanel.classList.toggle('collapsed', collapsed);
+            localStorage.setItem('tr_collapsed', collapsed ? '1' : '0');
+            updateToggleLabel();
+        }
+        setTrCollapsed(localStorage.getItem('tr_collapsed') === '1');
+        toggleTr.addEventListener('click', (e) => { e.preventDefault(); setTrCollapsed(!trPanel.classList.contains('collapsed')); });
+
+        const now = new Date();
+        dateEl.valueAsDate = now;
+        monthEl.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+        async function loadAccounts() {
+            const acc = await getJSON('/api/accounts');
+            accSel.innerHTML = '';
+            acc.forEach(a => { const o = document.createElement('option'); o.value = a.id; o.textContent = a.name; accSel.appendChild(o); });
+        }
+        async function loadCategories() {
+            const aid = accSel.value;
+            if (!aid) { catSel.innerHTML = ''; return; }
+            const cats = await getJSON('/api/categories?accountId=' + aid);
+            catSel.innerHTML = '';
+            cats.forEach(c => { const o = document.createElement('option'); o.value = c.id; o.textContent = c.name; catSel.appendChild(o); });
+        }
+
+        async function loadList() {
+            const val = monthEl.value;
+            let url = '/api/transactions';
+            if (val) {
+                const [y, m] = val.split('-');
+                url += `?year=${y}&month=${m}`;
+            }
+            const list = await getJSON(url);
+            lastCount = list.length;
+
+            trTable.innerHTML = '<tr><th>Дата</th><th>Сметка</th><th>Категория</th><th>Сума</th><th style="width:160px"></th></tr>';
+            list.forEach(t => {
+                const d = new Date(t.date);
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+        <td>${d.toLocaleDateString()}</td>
+        <td>${t.accountName}</td>
+        <td>${t.categoryName}</td>
+        <td>${fmt(t.amount)}</td>
+        <td style="text-align:right">
+          <button class="del btn" data-id="${t.id}">Изтрий</button>
+        </td>`;
+                trTable.appendChild(tr);
+            });
+            updateToggleLabel();
+        }
+
+        await loadAccounts();
+        await loadCategories();
+        await loadList();
+
+        accSel.addEventListener('change', async () => { await loadCategories(); });
+
+        filterBt.addEventListener('click', (e) => { e.preventDefault(); loadList(); });
+
+        addForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const dto = {
+                accountId: Number(accSel.value),
+                categoryId: Number(catSel.value),
+                amount: Number(amountEl.value),
+                date: dateEl.value,
+                note: String(noteEl.value || '').trim()
+            };
+            const r = await fetch('/api/transactions', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(dto)
+            });
+            if (r.ok) {
+                addForm.reset();
+                accSel.value = accSel.value;
+                dateEl.valueAsDate = now;
+                await loadList();
+                setTrCollapsed(false);
+            } else {
+                alert('Грешка при добавяне');
+            }
+        });
+
+        trTable.addEventListener('click', async e => {
+            const b = e.target.closest('.del'); if (!b) return;
+            const id = b.getAttribute('data-id');
+            const r = await fetch('/api/transactions/' + id, { method: 'DELETE' });
+            if (r.ok) await loadList(); else alert('Грешка при изтриване');
+        });
+    })();
+</script>

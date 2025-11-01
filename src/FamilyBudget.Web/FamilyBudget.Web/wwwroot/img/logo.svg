@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 450" role="img" aria-labelledby="title desc">
+  <title id="title">Family Budget Logo</title>
+  <desc id="desc">White wallet and text Family Budget on pink background</desc>
+
+  <!-- Text -->
+  <text x="90" y="195"
+        font-family="Segoe UI, Arial, Helvetica, sans-serif"
+        font-size="120"
+        font-weight="700"
+        fill="#ffffff">
+    Family
+  </text>
+  <text x="90" y="330"
+        font-family="Segoe UI, Arial, Helvetica, sans-serif"
+        font-size="120"
+        font-weight="700"
+        fill="#ffffff">
+    Budget
+  </text>
+
+  <!-- Wallet icon with dollar sign -->
+  <g transform="translate(650,200)" stroke="#ffffff" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="0" y="-75" width="180" height="180" rx="25" ry="25"/>
+    <circle cx="135" cy="30" r="15" fill="#ffffff" stroke="none"/>
+    <text x="60" y="40"
+          font-family="Segoe UI, Arial, Helvetica, sans-serif"
+          font-size="70"
+          font-weight="700"
+          fill="#ffffff">
+      $
+    </text>
+  </g>
+</svg>

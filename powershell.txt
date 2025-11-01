@@ -1,0 +1,18 @@
+cd D:\Project
+>> mkdir src\FamilyBudget.Web
+>> cd src\FamilyBudget.Web
+>>
+>>
+>> dotnet new webapp -n FamilyBudget.Web
+
+
+cd D:\Project\src\FamilyBudget.Web\FamilyBudget.Web
+
+dotnet add package Microsoft.EntityFrameworkCore.SqlServer
+>> dotnet add package Microsoft.EntityFrameworkCore.Design
+>> dotnet add package Microsoft.AspNetCore.Authentication.Cookies
+
+
+dotnet tool install --global dotnet-ef
+dotnet ef migrations add Init
+dotnet ef database update
